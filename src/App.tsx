@@ -15,6 +15,7 @@ import { LayoutGrid, Network, BookOpen, Building, MessageSquare, Plus } from "lu
 export default function App() {
   const [activeTab, setActiveTab] = useState<"workspace" | "graph" | "library" | "procure" | "chat">("workspace");
   const [view, setView] = useState<"home" | "form" | "topics" | "proposal" | "review">("home");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -251,17 +252,13 @@ export default function App() {
     <div className="min-h-screen bg-white flex font-sans text-slate-800 overflow-hidden">
       
       {/* SIDEBAR */}
-      <aside className="w-[260px] bg-slate-50 border-r border-slate-200 flex flex-col flex-shrink-0">
+      <aside className={`bg-slate-50 border-r border-slate-200 flex flex-col flex-shrink-0 transition-all duration-300 ${isSidebarOpen ? "w-[260px]" : "w-[60px]"}`}>
         <div className="p-3 flex-1 overflow-y-auto">
           <button
-            onClick={() => {
-              setView("home");
-              setActiveTab("workspace");
-            }}
-            className="flex items-center gap-3 w-full border border-slate-300 rounded-md px-3 py-3 text-sm transition-all hover:bg-slate-100 mb-4 font-medium"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="flex items-center gap-3 w-full border border-slate-300 rounded-md px-3 py-2 text-sm transition-all hover:bg-slate-100 mb-4 font-medium"
           >
-            <Plus className="w-4 h-4" />
-            新申报项目
+            {isSidebarOpen ? <><Plus className="w-4 h-4" /> 新申报项目</> : <Plus className="w-4 h-4" />}
           </button>
 
           <nav className="space-y-1">
@@ -271,7 +268,7 @@ export default function App() {
                 activeTab === "workspace" ? "bg-slate-200" : "hover:bg-slate-100"
               }`}
             >
-              <LayoutGrid className="w-4 h-4" /> 工作台
+              <LayoutGrid className="w-4 h-4" /> {isSidebarOpen && "工作台"}
             </button>
             <button
               onClick={() => { setView("home"); setActiveTab("graph"); }}
@@ -279,7 +276,7 @@ export default function App() {
                 activeTab === "graph" ? "bg-slate-200" : "hover:bg-slate-100"
               }`}
             >
-              <Network className="w-4 h-4" /> 知识图谱
+              <Network className="w-4 h-4" /> {isSidebarOpen && "知识图谱"}
             </button>
              <button
               onClick={() => { setView("home"); setActiveTab("library"); }}
@@ -287,7 +284,7 @@ export default function App() {
                 activeTab === "library" ? "bg-slate-200" : "hover:bg-slate-100"
               }`}
             >
-              <BookOpen className="w-4 h-4" /> 申报文库
+              <BookOpen className="w-4 h-4" /> {isSidebarOpen && "申报文库"}
             </button>
              <button
               onClick={() => { setView("home"); setActiveTab("chat"); }}
@@ -295,10 +292,16 @@ export default function App() {
                 activeTab === "chat" ? "bg-slate-200" : "hover:bg-slate-100"
               }`}
             >
-              <MessageSquare className="w-4 h-4" /> 学术灵感舱
+              <MessageSquare className="w-4 h-4" /> {isSidebarOpen && "学术灵感舱"}
             </button>
           </nav>
         </div>
+        {isSidebarOpen && (
+             <div className="p-4 border-t border-slate-200">
+                <button className="w-full bg-blue-600 text-white rounded-md py-2 text-sm font-medium hover:bg-blue-700">升级会员</button>
+                <div className="mt-2 text-xs text-slate-500">账户: 医生A</div>
+             </div>
+        )}
       </aside>
 
       {/* RIGHT MAIN SPACE */}

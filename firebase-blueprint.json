@@ -1,0 +1,22 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and subscription status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID" },
+        "email": { "type": "string", "format": "email", "description": "User email" },
+        "plan": { "type": "string", "description": "Subscription plan" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account created at" }
+      },
+      "required": ["uid", "email", "plan"]
+    }
+  },
+  "firestore": {
+    "users/{uid}": {
+      "schema": { "$ref": "User" },
+      "description": "User profile document"
+    }
+  }
+}

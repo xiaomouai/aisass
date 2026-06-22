@@ -122,22 +122,39 @@ export default function ChatSandboxView() {
   }, [activeThread.messages, isGenerating]);
 
   // Create a brand new Thread (mimicking ChatGPT's 'New Chat' button)
-  const handleNewChat = () => {
+  const handleNewChat = (isWorkflow: boolean = false) => {
     const newThread: ChatThread = {
       id: "thread-" + Math.random().toString(36).substring(2, 9),
-      title: "新开立学术探讨主题 " + (threads.length + 1),
-      abstract: "即时学术提问及高水平科研灵感交流，暂无历史综述纪要...",
+      title: isWorkflow ? "科研智能申报工作流" : "新开立学术探讨主题 " + (threads.length + 1),
+      abstract: isWorkflow ? "临床问题 -> 导出提交的智能科研辅助..." : "即时学术提问及高水平科研灵感交流...",
       messages: [
         {
           role: "model",
-          text: "👋 您好！学术新灵感聊天室已成功建立。\n\n请问您当前有什么课题痛点、神经网络算法或者临床伦理设计需要我共同参与讨论的吗？请在下方描述，我会为您提供最高标准医学水平的立项综述支撑！",
+          text: isWorkflow ? "👋 开启科研智能申报工作流。第一步：临床问题。请输入您的临床问题。" : "👋 您好！学术新灵感聊天室已成功建立。\n\n请问您当前有什么课题痛点、神经网络算法或者临床伦理设计需要我共同参与讨论的吗？请在下方描述，我会为您提供最高标准医学水平的立项综述支撑！",
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
         }
       ]
     };
     setThreads([newThread, ...threads]);
     setActiveThreadId(newThread.id);
+    if (isWorkflow) {
+        setWorkflowStep(0);
+    } else {
+        setWorkflowStep(-1);
+    }
   };
+
+  // Workflow state
+  const [workflowStep, setWorkflowStep] = useState<number>(-1); // -1: free, 0-6: workflow
+  const WORKFLOW_STEPS = [
+    { id: 0, name: "临床问题", prompt: "请输入您的临床问题。" },
+    { id: 1, name: "科研问题转化", prompt: "请输入您的科研问题转化设想。" },
+    { id: 2, name: "文献调研", prompt: "请输入您的文献调研要求。" },
+    { id: 3, name: "创新点提炼", prompt: "请输入您的创新点提炼设想。" },
+    { id: 4, name: "基金申请书生成", prompt: "确认生成基金申请书？" },
+    { id: 5, name: "专家评审", prompt: "提交进入专家评审流程？" },
+    { id: 6, name: "导出提交", prompt: "导出并提交申请书？" }
+  ];
 
   // Submit chat query to backend /api/gemini/chat with general mock project constraints
   const handleSendQuery = async (presetText?: string) => {
@@ -159,7 +176,7 @@ export default function ChatSandboxView() {
     
     // Auto rename thread if it was default
     let newTitle = activeThread.title;
-    if (activeThread.title.startsWith("新开立学术探讨主题")) {
+    if (activeThread.title.startsWith("新开立学术探讨主题") || activeThread.title === "科研智能申报工作流") {
       newTitle = textToSend.substring(0, 18) + "...";
     }
 
@@ -178,6 +195,12 @@ export default function ChatSandboxView() {
     setThreads(updatedThreads);
     setIsGenerating(true);
 
+    // Workflow state progression
+    let nextStep = workflowStep;
+    if (workflowStep >= 0 && workflowStep < WORKFLOW_STEPS.length - 1) {
+        nextStep = workflowStep + 1;
+    }
+
     try {
       // Proxy request to backend chat
       const response = await fetch("/api/gemini/chat", {
@@ -186,13 +209,13 @@ export default function ChatSandboxView() {
         body: JSON.stringify({
           message: textToSend,
           chatHistory: updatedMessages.slice(-6).map(m => ({ role: m.role, text: m.text })),
-          activeSection: "general_playground",
+          activeSection: workflowStep >= 0 ? WORKFLOW_STEPS[workflowStep].name : "general_playground",
           activeSectionLabel: "AI 学术沙盒",
-          activeSectionText: "医师学术沙盒探讨：未绑定特定申报章节。",
+          activeSectionText: workflowStep >= 0 ? `当前处于流程：${WORKFLOW_STEPS[workflowStep].name}` : "医师学术沙盒探讨：未绑定特定申报章节。",
           projectContext: {
             selectedTitle: newTitle,
             diseaseName: "多模态临床重大课题",
-            clinicalProblem: "待研讨解吸的高阻抗临床及算法痛点",
+            clinicalProblem: workflowStep >= 0 ? textToSend : "待研讨解吸的高阻抗临床及算法痛点",
             selectedScientificProblem: "探明异质性临床影像与特征降维关联的深度物理生信模型机制",
             selectedInnovation: "基于前沿交叉多尺度人工智能的临床精准诊疗应用"
           }
@@ -206,7 +229,9 @@ export default function ChatSandboxView() {
       const data = await response.json();
       const aiResponse: ChatMessage = {
         role: "model",
-        text: data.reply || "模型返回了空段落。",
+        text: workflowStep >= 0 
+            ? `${data.reply}\n\n[流程提示] 下一步：${WORKFLOW_STEPS[nextStep].name}。${WORKFLOW_STEPS[nextStep].prompt}`
+            : data.reply || "模型返回了空段落。",
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       };
 
@@ -219,6 +244,7 @@ export default function ChatSandboxView() {
         }
         return t;
       }));
+      setWorkflowStep(nextStep);
     } catch (err: any) {
       console.error(err);
       const errResponse: ChatMessage = {
@@ -333,14 +359,23 @@ export default function ChatSandboxView() {
         {/* LEFT COLUMN: CHAT HISTORY THREADS LIST (ChatGPT style) */}
         <div className="lg:col-span-3 bg-slate-900 text-slate-100 rounded-3xl p-4 flex flex-col shadow-xl border border-slate-850 h-[680px]">
           
-          {/* New Chat Button */}
-          <button
-            onClick={handleNewChat}
-            className="w-full py-3 bg-teal-600 hover:bg-teal-500 active:bg-teal-700 text-white text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-teal-700/10 mb-4 border border-teal-600"
-          >
-            <Plus className="w-4 h-4 text-white" />
-            <span>开启学术新对话</span>
-          </button>
+          {/* New Chat Buttons */}
+          <div className="flex gap-2 mb-4">
+              <button
+                onClick={() => handleNewChat(false)}
+                className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg border border-slate-700"
+              >
+                <Plus className="w-4 h-4 text-white" />
+                <span>自由对话</span>
+              </button>
+              <button
+                onClick={() => handleNewChat(true)}
+                className="flex-1 py-3 bg-teal-600 hover:bg-teal-500 active:bg-teal-700 text-white text-xs font-extrabold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg border border-teal-600"
+              >
+                <Plus className="w-4 h-4 text-white" />
+                <span>申报工作流</span>
+              </button>
+          </div>
 
           {/* Search bar inside Sidebar */}
           <div className="relative mb-4">
