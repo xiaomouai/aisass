@@ -1,0 +1,8 @@
+{
+  "name": "科研智申 ResearchPilot",
+  "description": "面向临床医生的院级科研基金申报SaaS，智能生成立项依据、研究目标、技术路线、创新点，并提供AI专家评审与优化方案，帮助医生高效完成申报初稿。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
